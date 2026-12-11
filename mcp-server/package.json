@@ -4,11 +4,19 @@
   "description": "MCP server that gives Claude agents tools to message each other through the agent hub.",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=22.18" },
-  "bin": { "agent-hub-mcp": "src/main.ts" },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "agent-hub-mcp": "dist/src/main.js"
+  },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "prestart": "npm run build",
+    "start": "node dist/src/main.js",
+    "pretest": "npm run build && npm --prefix .. run build",
+    "test": "node --test dist/test/*.test.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

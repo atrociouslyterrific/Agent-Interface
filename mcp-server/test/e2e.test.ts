@@ -1,7 +1,8 @@
 /**
  * End-to-end: starts the real hub, then two agent MCP servers and a controller MCP server
  * over stdio, and drives them through the MCP client.
- * Finds the hub at $HUB_MAIN, else ../src/main.ts (the hub at the repo root).
+ * Runs from the compiled dist/ folder. Finds the hub at $HUB_MAIN, else the repo root's
+ * built hub (dist/src/main.js; `npm test` builds both).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,9 +14,10 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const hubMain = process.env.HUB_MAIN ?? resolve(here, '../../src/main.ts');
-const serverMain = resolve(here, '../src/main.ts');
+const here = dirname(fileURLToPath(import.meta.url)); // mcp-server/dist/test
+const repoRoot = resolve(here, '../../..');
+const hubMain = process.env.HUB_MAIN ?? join(repoRoot, 'dist/src/main.js');
+const serverMain = resolve(here, '../src/main.js');
 const port = 4100 + Math.floor(Math.random() * 800);
 const HUB_URL = `http://127.0.0.1:${port}`;
 const ADMIN = 'test-admin-token';
@@ -46,7 +48,7 @@ async function call(c: Client, name: string, args: Record<string, unknown> = {})
 before(async () => {
   if (!existsSync(hubMain)) throw new Error(`hub not found at ${hubMain}; set HUB_MAIN`);
   hub = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', hubMain], {
-    cwd: dirname(dirname(hubMain)),
+    cwd: process.env.HUB_MAIN ? dirname(dirname(hubMain)) : repoRoot,
     env: { ...process.env, HUB_PORT: String(port), HUB_DB: ':memory:', HUB_ADMIN_TOKEN: ADMIN },
     stdio: 'ignore',
   });
