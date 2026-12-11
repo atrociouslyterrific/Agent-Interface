@@ -12,10 +12,12 @@ Storage is SQLite. No runtime dependencies: it runs on Node's built-in `node:htt
 
 ## Run it
 
-Needs Node 22.18 or newer (it runs the TypeScript directly).
+Needs Node 22.13 or newer. The TypeScript is compiled to `dist/` by `npm install` and again
+before each `npm start`, `npm test` and `npm run demo`, so it works on Node builds without
+built-in TypeScript support.
 
 ```sh
-npm install          # only dev tools (TypeScript types); not needed to run
+npm install          # installs the TypeScript compiler and builds dist/
 npm start            # http://127.0.0.1:4000
 npm test
 ```
@@ -50,6 +52,7 @@ The full API is in [docs/API.md](docs/API.md).
 - `src/store.ts`: SQLite schema and all the rules (who can send where, inbox queries).
 - `src/server.ts`: HTTP routes, auth, long-poll, SSE stream, static files.
 - `src/main.ts`: reads env vars and starts the server.
+- `dist/`: compiled JavaScript (generated, not committed).
 - `test/hub.test.ts`: end-to-end tests against a real server.
 
 ## Choices made for v1 (easy to change)

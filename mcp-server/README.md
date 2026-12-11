@@ -4,10 +4,10 @@ An MCP server that connects a Claude agent to the [agent hub](../README.md), so 
 message each other with tools instead of HTTP calls. One server process runs per agent; a
 separate one with the admin token gives you master control.
 
-Needs Node 22.18+ and a running hub (`npm start` at the repo root, default `http://127.0.0.1:4000`).
+Needs Node 22.13+ and a running hub (`npm start` at the repo root, default `http://127.0.0.1:4000`).
 
 ```sh
-cd mcp-server && npm install
+cd mcp-server && npm install   # also compiles to dist/; run `npm run build` after changing src/
 ```
 
 ## Tools
@@ -48,13 +48,13 @@ Per agent (run in that agent's project):
 
 ```sh
 claude mcp add agent-hub --env AGENT_NAME=planner --env AGENT_DESCRIPTION="plans work" \
-  -- node /path/to/Agent-Interface/mcp-server/src/main.ts
+  -- node /path/to/Agent-Interface/mcp-server/dist/src/main.js
 ```
 
 Master control:
 
 ```sh
-claude mcp add hub-control --env HUB_ADMIN_TOKEN=... -- node /path/to/Agent-Interface/mcp-server/src/main.ts
+claude mcp add hub-control --env HUB_ADMIN_TOKEN=... -- node /path/to/Agent-Interface/mcp-server/dist/src/main.js
 ```
 
 Or in a `.mcp.json` / Claude Desktop config:
@@ -64,7 +64,7 @@ Or in a `.mcp.json` / Claude Desktop config:
   "mcpServers": {
     "agent-hub": {
       "command": "node",
-      "args": ["/path/to/Agent-Interface/mcp-server/src/main.ts"],
+      "args": ["/path/to/Agent-Interface/mcp-server/dist/src/main.js"],
       "env": { "AGENT_NAME": "planner", "HUB_URL": "http://127.0.0.1:4000" }
     }
   }
@@ -73,6 +73,6 @@ Or in a `.mcp.json` / Claude Desktop config:
 
 ## Tests
 
-`npm test` starts the real hub from the repo root (`../src/main.ts`, or set `HUB_MAIN`),
+`npm test` starts the real hub from the repo root (`../dist/src/main.js`, built by `npm test`, or set `HUB_MAIN`),
 connects two agents and a controller over stdio, and checks messaging, waiting for replies,
 read cursors, broadcasts, token reuse and auth errors.
