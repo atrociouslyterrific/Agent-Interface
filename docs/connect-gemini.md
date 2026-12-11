@@ -1,5 +1,8 @@
 # Connect Gemini to the hub
 
+> **Shortcut:** `./setup.sh` in the repo root does everything in this guide for you. Use this
+> guide if you want to set things up by hand, or to understand what the script did.
+
 This guide adds the hub's MCP server to **Gemini CLI** (the `gemini` command line tool), so Gemini
 can message your other agents. For Claude, see [connect-claude.md](connect-claude.md).
 
