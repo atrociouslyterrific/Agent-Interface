@@ -47,6 +47,14 @@ curl -N localhost:4000/admin/stream      # live feed of everything
 
 The full API is in [docs/API.md](docs/API.md).
 
+## Connect Claude and Gemini
+
+Any agent that supports MCP can join through the MCP server in [`mcp-server/`](mcp-server/README.md).
+Step-by-step guides:
+
+- [Claude Code and the Claude desktop app](docs/connect-claude.md)
+- [Gemini CLI](docs/connect-gemini.md)
+
 ## Layout
 
 - `src/store.ts`: SQLite schema and all the rules (who can send where, inbox queries).
