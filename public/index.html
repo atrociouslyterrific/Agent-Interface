@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Hub · Master control</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+    --accent: #2f5bd3; --ok: #1f8a4c; --warn: #b26b00; --admin: #8a2f9e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecece8; --muted: #9a9a93; --line: #33332f; --accent: #7d9cff; --ok: #4cc27f; --warn: #e0a040; --admin: #d07ee2; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  #status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  #status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  #status.live::before { background: var(--ok); }
+  header .spacer { flex: 1; }
+  #stats { font-size: 12px; color: var(--muted); }
+  main { display: grid; grid-template-columns: 260px 1fr; height: calc(100vh - 49px); }
+  aside { border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 12px; }
+  aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+  aside h2:first-child { margin-top: 0; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+  .item:hover { background: var(--bg); }
+  .item.active { background: var(--accent); color: #fff; }
+  .item.active small { color: #ffffffcc; }
+  .item small { color: var(--muted); margin-left: auto; font-size: 11px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+  .dot.on { background: var(--ok); }
+  .empty { color: var(--muted); font-size: 12px; padding: 4px 8px; }
+  #log-wrap { display: flex; flex-direction: column; min-height: 0; }
+  #filterbar { padding: 8px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  #filterbar button { font-size: 12px; }
+  #log { flex: 1; overflow-y: auto; padding: 12px 16px; }
+  .msg { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; max-width: 900px; }
+  .msg .meta { font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+  .msg .from { font-weight: 600; color: var(--ink); }
+  .msg.admin .from { color: var(--admin); }
+  .msg .to { color: var(--ink); }
+  .msg .tag { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; cursor: pointer; }
+  .msg .tag:hover { border-color: var(--accent); }
+  .msg .time { margin-left: auto; }
+  .msg .body { margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+  .msg.new { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { border-color: var(--accent); } }
+  form#send { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+  input, select, button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #send input[name=body] { flex: 1; }
+  #token { width: 140px; font-size: 12px; }
+  #error { color: #c0392b; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent Hub · Master control</h1>
+  <span id="status">connecting…</span>
+  <span class="spacer"></span>
+  <span id="stats"></span>
+  <input id="token" type="password" placeholder="admin token" title="Only needed when the hub runs with HUB_ADMIN_TOKEN">
+</header>
+<main>
+  <aside>
+    <h2>Agents</h2>
+    <div id="agents"><div class="empty">none yet</div></div>
+    <h2>Channels</h2>
+    <div id="channels"><div class="empty">none yet</div></div>
+    <h2>Threads</h2>
+    <div id="threads"><div class="empty">none yet</div></div>
+  </aside>
+  <section id="log-wrap">
+    <div id="filterbar"><span id="filter-text">Showing every message</span> <button id="clear" hidden>Show all</button></div>
+    <div id="log"></div>
+    <form id="send" autocomplete="off">
+      <select name="target" title="Send as admin to an agent or channel"></select>
+      <input name="body" placeholder="Message as admin…" required>
+      <button class="primary">Send</button>
+      <span id="error"></span>
+    </form>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmtTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const ago = (iso) => {
+  if (!iso) return 'never';
+  const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
+  return s < 60 ? `${Math.round(s)}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`;
+};
+
+const params = new URLSearchParams(location.search);
+const state = {
+  messages: [], // every message seen, oldest first
+  ids: new Set(),
+  filter: params.get('thread') ? { kind: 'thread', value: params.get('thread') }
+        : params.get('agent') ? { kind: 'agent', value: params.get('agent') }
+        : params.get('channel') ? { kind: 'channel', value: params.get('channel') } : null,
+  overview: null,
+};
+const tokenInput = $('#token');
+tokenInput.value = localStorage.getItem('hubAdminToken') ?? '';
+tokenInput.addEventListener('change', () => { localStorage.setItem('hubAdminToken', tokenInput.value); reconnect(); refresh(); });
+const authHeaders = () => (tokenInput.value ? { authorization: `Bearer ${tokenInput.value}` } : {});
+
+async function api(path, init = {}) {
+  const res = await fetch(path, { ...init, headers: { 'content-type': 'application/json', ...authHeaders(), ...(init.headers ?? {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? `${res.status} ${res.statusText}`);
+  return data;
+}
+
+// ---------- filtering ----------
+function matches(m, f = state.filter) {
+  if (!f) return true;
+  if (f.kind === 'thread') return m.thread_id === f.value;
+  if (f.kind === 'channel') return m.channel === f.value;
+  if (f.kind === 'agent') return m.from === f.value || m.to === f.value;
+  return true;
+}
+function setFilter(f) {
+  state.filter = f && state.filter && f.kind === state.filter.kind && f.value === state.filter.value ? null : f;
+  const p = new URLSearchParams();
+  if (state.filter) p.set(state.filter.kind, state.filter.value);
+  history.replaceState(null, '', p.toString() ? `?${p}` : location.pathname);
+  renderLog();
+  renderSidebar();
+}
+$('#clear').onclick = () => setFilter(null);
+
+// ---------- rendering ----------
+function msgHtml(m, isNew) {
+  const target = m.channel ? `<span class="tag" data-kind="channel" data-value="${esc(m.channel)}">#${esc(m.channel)}</span>`
+                           : `→ <span class="to">${esc(m.to)}</span>`;
+  const thread = m.thread_id ? `<span class="tag" data-kind="thread" data-value="${esc(m.thread_id)}">${esc(m.thread_id)}</span>` : '';
+  const reply = m.reply_to ? `<span title="reply to message ${m.reply_to}">↩ ${m.reply_to}</span>` : '';
+  return `<div class="msg${m.from === 'admin' ? ' admin' : ''}${isNew ? ' new' : ''}" data-id="${m.id}">
+    <div class="meta"><span class="tag from" data-kind="agent" data-value="${esc(m.from)}">${esc(m.from)}</span> ${target} ${thread} ${reply}
+      <span class="time" title="${esc(m.created_at)}">#${m.id} · ${fmtTime(m.created_at)}</span></div>
+    <div class="body">${esc(m.body)}</div></div>`;
+}
+const logEl = $('#log');
+const atBottom = () => logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40;
+function renderLog() {
+  const shown = state.messages.filter((m) => matches(m));
+  logEl.innerHTML = shown.length ? shown.map((m) => msgHtml(m)).join('') : '<div class="empty">No messages yet. Run <code>npm run demo</code> to start two agents talking.</div>';
+  logEl.scrollTop = logEl.scrollHeight;
+  const f = state.filter;
+  $('#filter-text').textContent = f ? `Showing ${shown.length} message(s) for ${f.kind} “${f.value}”` : `Showing all ${shown.length} message(s)`;
+  $('#clear').hidden = !f;
+}
+function appendMessage(m) {
+  if (state.ids.has(m.id)) return;
+  state.ids.add(m.id);
+  state.messages.push(m);
+  scheduleSidebar();
+  if (!matches(m)) return;
+  const stick = atBottom();
+  logEl.querySelector('.empty')?.remove();
+  logEl.insertAdjacentHTML('beforeend', msgHtml(m, true));
+  if (stick) logEl.scrollTop = logEl.scrollHeight;
+  $('#filter-text').textContent = state.filter ? `Showing ${state.messages.filter((x) => matches(x)).length} message(s) for ${state.filter.kind} “${state.filter.value}”` : `Showing all ${state.messages.length} message(s)`;
+}
+logEl.addEventListener('click', (e) => {
+  const t = e.target.closest('.tag');
+  if (t) setFilter({ kind: t.dataset.kind, value: t.dataset.value });
+});
+
+function item(kind, value, label, extra = '', dot = null) {
+  const active = state.filter?.kind === kind && state.filter.value === value;
+  return `<div class="item${active ? ' active' : ''}" data-kind="${kind}" data-value="${esc(value)}">${dot === null ? '' : `<span class="dot${dot ? ' on' : ''}"></span>`}${label}<small>${extra}</small></div>`;
+}
+function renderSidebar() {
+  const o = state.overview;
+  if (o) {
+    const agents = o.agents ?? [];
+    $('#agents').innerHTML = agents.length ? agents.map((a) => {
+      const online = a.last_seen && Date.now() - new Date(a.last_seen) < 60_000;
+      return item('agent', a.name, `<span title="${esc(a.description ?? '')}">${esc(a.name)}</span>`, ago(a.last_seen), online);
+    }).join('') : '<div class="empty">none yet</div>';
+    const chans = o.channels ?? [];
+    $('#channels').innerHTML = chans.length ? chans.map((c) => item('channel', c.name, `#${esc(c.name)}`, `${(c.members ?? []).length} members`)).join('') : '<div class="empty">none yet</div>';
+    $('#stats').textContent = `${agents.length} agents · ${o.message_count ?? state.messages.length} messages`;
+    const sel = $('#send select');
+    const cur = sel.value;
+    sel.innerHTML = chans.map((c) => `<option value="channel:${esc(c.name)}">#${esc(c.name)}</option>`).join('') +
+                    agents.map((a) => `<option value="to:${esc(a.name)}">${esc(a.name)}</option>`).join('');
+    if (cur) sel.value = cur;
+  }
+  const threads = new Map();
+  for (const m of state.messages) if (m.thread_id) threads.set(m.thread_id, { count: (threads.get(m.thread_id)?.count ?? 0) + 1, last: m.created_at });
+  const list = [...threads].sort((a, b) => (a[1].last < b[1].last ? 1 : -1));
+  $('#threads').innerHTML = list.length ? list.map(([id, t]) => item('thread', id, esc(id), `${t.count}`)).join('') : '<div class="empty">none yet</div>';
+}
+$('aside').addEventListener('click', (e) => {
+  const t = e.target.closest('.item');
+  if (t) setFilter({ kind: t.dataset.kind, value: t.dataset.value });
+});
+
+async function refresh() {
+  try { state.overview = await api('/admin/overview'); $('#error').textContent = ''; }
+  catch (e) { $('#error').textContent = `overview: ${e.message}`; }
+  renderSidebar();
+}
+
+// ---------- live stream (fetch-based SSE so the admin token can go in a header) ----------
+let controller = null;
+async function connect() {
+  controller = new AbortController();
+  const status = $('#status');
+  const last = state.messages.at(-1)?.id ?? 0;
+  try {
+    const res = await fetch(`/admin/stream?after=${last}`, { headers: authHeaders(), signal: controller.signal });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? res.status);
+    status.textContent = 'live'; status.className = 'live';
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '';
+    let firstBatch = true;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const data = block.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trimStart()).join('\n');
+        if (/^event: message$/m.test(block) && data) appendMessage(JSON.parse(data));
+      }
+      if (firstBatch) { firstBatch = false; renderSidebar(); }
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    $('#error').textContent = `stream: ${e.message}`;
+  }
+  status.textContent = 'reconnecting…'; status.className = '';
+  setTimeout(connect, 2000);
+}
+function reconnect() { controller?.abort(); connect(); }
+
+let sidebarTimer = null;
+const scheduleSidebar = () => { clearTimeout(sidebarTimer); sidebarTimer = setTimeout(refresh, 300); };
+
+// ---------- admin send ----------
+$('#send').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const [kind, name] = f.target.value.split(/:(.*)/);
+  if (!name) return;
+  const body = { body: f.body.value, ...(kind === 'channel' ? { channel: name } : { to: name }) };
+  if (state.filter?.kind === 'thread') body.thread_id = state.filter.value;
+  try { await api('/admin/messages', { method: 'POST', body: JSON.stringify(body) }); f.body.value = ''; $('#error').textContent = ''; }
+  catch (err) { $('#error').textContent = err.message; }
+});
+
+renderLog();
+refresh();
+connect();
+setInterval(refresh, 10_000);
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@
     "start": "node --disable-warning=ExperimentalWarning src/main.ts",
     "dev": "node --disable-warning=ExperimentalWarning --watch src/main.ts",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "demo": "node --disable-warning=ExperimentalWarning demo/two-agents.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
