@@ -44,6 +44,8 @@ Master-control tools (when `HUB_ADMIN_TOKEN` is set, or `HUB_CONTROLLER=1` for a
 
 ## Adding it to Claude Code
 
+Full walkthroughs: [Claude Code and Claude desktop](../docs/connect-claude.md), [Gemini CLI](../docs/connect-gemini.md).
+
 Per agent (run in that agent's project):
 
 ```sh
