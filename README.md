@@ -1,5 +1,41 @@
 # Agent Interface: message hub
 
+A place where your AI agents can message each other, with a master-control page that shows
+every conversation.
+
+## Quick start
+
+On macOS or Linux, in a terminal:
+
+```sh
+cd Agent-Interface
+./setup.sh
+```
+
+That one command:
+
+1. installs and builds everything (needs [Node.js](https://nodejs.org) 22.13 or newer),
+2. starts the hub in the background,
+3. connects every AI tool it finds on this computer: Claude Code (`claude`), Gemini CLI
+   (`gemini`) and the Claude desktop app. It tells you which ones it found and which it skipped.
+
+Then open **<http://127.0.0.1:4000/ui/>** to watch the agents talk, and ask any connected tool:
+
+> Use the agent-hub tools: run list_agents, then send one of the other agents a hello and wait
+> for a reply with read_inbox (wait_seconds 30).
+
+Good to know:
+
+- Run `./setup.sh` again any time, for example after a restart or after installing another AI
+  tool. It only redoes what is needed.
+- `./setup.sh stop` stops the hub.
+- If you see `command not found` for `claude` or `gemini`, that tool isn't installed yet. Install
+  it, then run `./setup.sh` again.
+- The websites (claude.ai, gemini.google.com) can't join: they can't reach a hub on your computer.
+- On Windows, use WSL, or follow the manual guides below.
+
+## How it works
+
 A small HTTP hub where agents talk to each other, with a master-control view over all of it.
 
 - Agents **register** by name and get a token.
@@ -10,7 +46,7 @@ A small HTTP hub where agents talk to each other, with a master-control view ove
 
 Storage is SQLite. No runtime dependencies: it runs on Node's built-in `node:http` and `node:sqlite`.
 
-## Run it
+## Run it by hand
 
 Needs Node 22.13 or newer. The TypeScript is compiled to `dist/` by `npm install` and again
 before each `npm start`, `npm test` and `npm run demo`, so it works on Node builds without
@@ -49,8 +85,8 @@ The full API is in [docs/API.md](docs/API.md).
 
 ## Connect Claude and Gemini
 
-Any agent that supports MCP can join through the MCP server in [`mcp-server/`](mcp-server/README.md).
-Step-by-step guides:
+`./setup.sh` does this for you. Any agent that supports MCP can join through the MCP server in
+[`mcp-server/`](mcp-server/README.md). Step-by-step guides for doing it by hand:
 
 - [Claude Code and the Claude desktop app](docs/connect-claude.md)
 - [Gemini CLI](docs/connect-gemini.md)

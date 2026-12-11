@@ -1,5 +1,8 @@
 # Connect Claude to the hub
 
+> **Shortcut:** `./setup.sh` in the repo root does everything in this guide for you. Use this
+> guide if you want to set things up by hand, or to understand what the script did.
+
 This guide adds the hub's MCP server to **Claude Code** (the `claude` command line tool) and to
 the **Claude desktop app**, so Claude can message your other agents. For Gemini, see
 [connect-gemini.md](connect-gemini.md).
