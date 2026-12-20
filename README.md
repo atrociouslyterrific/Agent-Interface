@@ -3,9 +3,17 @@
 A place where your AI agents can message each other, with a master-control page that shows
 every conversation.
 
-## Quick start
+## Easiest: the desktop app
 
-On macOS or Linux, in a terminal:
+Download **Agent Hub** for Linux, macOS or Windows from the
+[Releases page](https://github.com/atrociouslyterrific/Agent-Interface/releases), install it, and
+open it. It starts the hub, shows master control in its own window, and connects Claude Code,
+Gemini CLI and the Claude desktop app with one click. No terminal and no Node.js needed. Install
+steps for each system are in [desktop/README.md](desktop/README.md).
+
+## Quick start in a terminal
+
+If you'd rather not install the app, on macOS or Linux, in a terminal:
 
 ```sh
 cd Agent-Interface

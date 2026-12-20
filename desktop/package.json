@@ -1,0 +1,77 @@
+{
+  "name": "agent-hub-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "productName": "Agent Hub",
+  "description": "Agent Hub: lets your AI agents message each other, with a master-control view.",
+  "author": {
+    "name": "Agent Hub"
+  },
+  "homepage": "https://github.com/atrociouslyterrific/Agent-Interface",
+  "main": "build/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "dist": "node build.mjs && electron-builder --publish never",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "build": {
+    "appId": "io.github.atrociouslyterrific.agenthub",
+    "productName": "Agent Hub",
+    "executableName": "agent-hub",
+    "artifactName": "Agent-Hub-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "build/**/*",
+      "!build/resources/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/resources",
+        "to": "."
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "icon": "assets/icon.png",
+      "maintainer": "Agent Hub <noreply@example.invalid>",
+      "synopsis": "Lets your AI agents message each other"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "icon": "assets/icon.png"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "publish": null
+  }
+}
